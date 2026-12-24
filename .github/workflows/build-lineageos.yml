@@ -3,18 +3,10 @@ name: Build LineageOS ROM
 on:
   workflow_dispatch:
     inputs:
-      SYNC_URL:
-        description: 'SYNC_URL'
-        required: true
-        default: 'https://github.com/LineageOS/android.git'
       MANIFEST_BRANCH:
         description: 'MANIFEST_BRANCH'
         required: true
         default: 'lineage-20.0'
-      DEVICE_TREE_URL:
-        description: 'DEVICE_TREE_URL'
-        required: true
-        default: 'https://github.com'
       DEVICE_TREE_BRANCH:
         description: 'DEVICE_TREE_BRANCH'
         required: true
@@ -23,10 +15,6 @@ on:
         description: 'DEVICE_PATH'
         required: true
         default: 'device/xiaomi/ysl'
-      COMMON_TREE_URL:
-        description: 'COMMON_TREE_URL'
-        required: false
-        default: 'https://github.com'
       COMMON_PATH:
         description: 'COMMON_PATH'
         required: false
@@ -77,7 +65,7 @@ jobs:
     - name: Prepare the build environment
       run: |
         sudo apt update && sudo apt install git aria2 -y
-        git clone https://gitlab.com/OrangeFox/misc/scripts
+        git clone https://gitlab.com
         cd scripts
         sudo bash setup/android_build_env.sh
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
@@ -87,23 +75,23 @@ jobs:
         cd ${{ steps.pwd.outputs.workspace-folder }}
         mkdir lineage
         cd lineage
-        repo init -u ${{ github.event.inputs.SYNC_URL }} -b ${{ github.event.inputs.MANIFEST_BRANCH }} --depth=1 --git-lfs
+        REPO_URL="https://github.com"
+        repo init -u $REPO_URL -b ${{ github.event.inputs.MANIFEST_BRANCH }} --depth=1 --git-lfs
         repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone device tree
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
-        git clone ${{ github.event.inputs.DEVICE_TREE_URL }} -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.DEVICE_PATH }}
+        DT_URL="https://github.com"
+        git clone $DT_URL -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.DEVICE_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone common tree
-      if: |
-        github.event.inputs.COMMON_TREE_URL != null
-        && github.event.inputs.COMMON_PATH != null
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
-        git clone ${{ github.event.inputs.COMMON_TREE_URL }} -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
+        CT_URL="https://github.com"
+        git clone $CT_URL -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Set Swap Space
@@ -115,6 +103,7 @@ jobs:
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
         . build/envsetup.sh
+        export _JAVA_OPTIONS="-Xmx8g"
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}
         m -j3 otapackage
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
