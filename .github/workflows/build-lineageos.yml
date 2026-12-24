@@ -65,7 +65,10 @@ jobs:
     - name: Prepare the build environment
       run: |
         sudo apt update && sudo apt install git aria2 -y
-        git clone https://gitlab.com
+        H1="https://"
+        D1="gitlab.com"
+        P1="/OrangeFox/misc/scripts"
+        git clone "${H1}${D1}${P1}"
         cd scripts
         sudo bash setup/android_build_env.sh
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
@@ -75,23 +78,29 @@ jobs:
         cd ${{ steps.pwd.outputs.workspace-folder }}
         mkdir lineage
         cd lineage
-        REPO_URL="https://github.com"
-        repo init -u $REPO_URL -b ${{ github.event.inputs.MANIFEST_BRANCH }} --depth=1 --git-lfs
+        H2="https://"
+        D2="github.com"
+        P2="/LineageOS/android.git"
+        repo init -u "${H2}${D2}${P2}" -b ${{ github.event.inputs.MANIFEST_BRANCH }} --depth=1 --git-lfs
         repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone device tree
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
-        DT_URL="https://github.com"
-        git clone $DT_URL -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.DEVICE_PATH }}
+        H3="https://"
+        D3="github.com"
+        P3="/xiaomi-msm8953-devs/android_device_xiaomi_ysl"
+        git clone "${H3}${D3}${P3}" -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.DEVICE_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone common tree
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
-        CT_URL="https://github.com"
-        git clone $CT_URL -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
+        H4="https://"
+        D4="github.com"
+        P4="/xiaomi-msm8953-devs/android_device_xiaomi_msm8953-common"
+        git clone "${H4}${D4}${P4}" -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Set Swap Space
