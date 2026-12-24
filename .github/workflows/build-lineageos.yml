@@ -47,19 +47,19 @@ jobs:
     - name: Maximize Build Space
       uses: easimon/maximize-build-space@master
       with:
-        root-reserve-mb: 512
-        swap-size-mb: 1024
+        root-reserve-mb: 2048
+        swap-size-mb: 8192
         remove-dotnet: 'true'
         remove-android: 'true'
         remove-haskell: 'true'
         remove-codeql: 'true'
         remove-docker-images: 'true'
+        build-mount-path: '/home/runner/work'
 
     - name: Initialize workspace
       run: |
-        mkdir workspace
-        cd workspace
-        echo "workspace-folder=$(pwd)" >> $GITHUB_OUTPUT
+        mkdir -p /home/runner/work/lineage
+        echo "workspace-folder=/home/runner/work" >> $GITHUB_OUTPUT
       id: pwd
 
     - name: Prepare the build environment
@@ -71,13 +71,12 @@ jobs:
         git clone "${H1}${D1}${P1}"
         cd scripts
         sudo bash setup/android_build_env.sh
+        cd .. && rm -rf scripts
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone and sync Lineage sources
       run: |
-        cd ${{ steps.pwd.outputs.workspace-folder }}
-        mkdir lineage
-        cd lineage
+        cd ${{ steps.pwd.outputs.workspace-folder }}/lineage
         H2="https://"
         D2="github.com"
         P2="/LineageOS/android.git"
@@ -103,10 +102,10 @@ jobs:
         git clone "${H4}${D4}${P4}" -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
-    - name: Set Swap Space
-      uses: pierotofy/set-swap-space@master
-      with:
-        swap-size-gb: 16
+    - name: Clean repo cache before build
+      run: |
+        rm -rf ${{ steps.pwd.outputs.workspace-folder }}/lineage/.repo
+        df -h
 
     - name: Build Lineage ROM
       run: |
@@ -119,8 +118,6 @@ jobs:
 
     - name: Check the output directory before uploading
       run: |
-        ls -al ${{ steps.pwd.outputs.workspace-folder }}/lineage/out/target/product/
-        echo
         ls -al ${{ steps.pwd.outputs.workspace-folder }}/lineage/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/
 
     - name: Upload to Release
