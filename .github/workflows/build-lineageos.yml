@@ -109,14 +109,14 @@ jobs:
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 12
+        swap-size-gb: 16
 
     - name: Build Lineage ROM
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/lineage/
         . build/envsetup.sh
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}
-        m otapackage
+        m -j3 otapackage
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Check the output directory before uploading
